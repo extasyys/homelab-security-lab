@@ -1,77 +1,22 @@
-# Security Roadmap
+# Security and operations roadmap
 
-This file tracks the current hardening status of the homelab.
+**Reviewed 17 December 2026.** I separate what I saw in the configuration, what I tested and what I still need to validate.
 
-The goal is to keep the lab honest: document what is already done, what is missing, and what should be improved next.
-
-## Current status
-
-| Area | Status | Notes |
+| Area | Evidence from the review | Next check |
 |---|---|---|
-| Proxmox firewall | Enabled | Basic protection enabled |
-| Router port forwarding | Not used | External access avoids direct port forwarding |
-| Cloudflare Tunnel | In use | Used for selected web services |
-| WireGuard VPS relay | In use | Used for Minecraft server traffic |
-| Proxmox 2FA | Not enabled | Planned |
-| Separate admin user | Not configured | Planned |
-| SSH key-based login | Not configured | Planned |
-| SSH password login disabled | No | Planned |
-| Scheduled backups | Not configured | Planned |
-| Restore testing | Not tested | Planned |
-| UPS | Not available | Optional future improvement |
-| VLAN-aware bridges | Not enabled | Planned / under review |
+| Management | I connected with an SSH key and verified the host identity against the saved host key. | Review account privileges, MFA coverage and recovery access. |
+| Guest policies | The Proxmox firewall was running. Selected guests had enabled policies with an inbound default of deny. | Test allowed and blocked paths from each guest in an isolated maintenance window. |
+| Network layout | OPNsense uses two physical network paths. Several workloads share a bridge. | Define a service access matrix before changing segmentation. |
+| Service monitoring | Uptime Kuma, Beszel and a dashboard were running together in a dedicated container. | Test alert delivery for a failed service and for loss of the host itself. |
+| Storage | Both thin pools reported data and metadata consumption. | Validate warnings for low headroom and unexpected growth on both pools. |
+| Recovery | I found a local guest archive and reviewed the Proxmox job list. | Establish off-host coverage and complete a timed, isolated restore. |
 
-## Priority improvements
+## Priorities
 
-### 1. Enable Proxmox 2FA
+1. **Prove recovery.** Start with a low-impact container, verify its files and service behavior and record the time taken. Then exercise the firewall recovery procedure without connecting a second router to the live network.
+2. **Verify the alerts.** Use a controlled test event and check that it reaches an operator. Avoid filling a live thin pool to test capacity warnings.
+3. **Test access boundaries.** Document required flows, confirm both expected successes and expected failures, then decide which guests need separate segments.
 
-Reason: protects the Proxmox management interface if credentials are leaked.
+The public record omits identity details, network addresses, secret material, exact access rules and configuration exports. The [storage incident](storage-recovery.md) and [backup plan](backup-plan.md) explain the recovery priorities.
 
-### 2. Create a separate admin user
-
-Reason: daily administration should not depend only on the root account.
-
-### 3. Harden SSH
-
-Planned changes:
-
-- enable key-based SSH login
-- disable password-based SSH login
-- restrict SSH access where possible
-
-### 4. Configure scheduled backups
-
-Planned backup targets:
-
-- OPNsense VM
-- cloudflared container
-- Discord bot container
-- Ubuntu server VM when Minecraft server is active
-
-### 5. Test restore process
-
-Backups are not complete until restore has been tested. Otherwise it is just digital optimism.
-
-### 6. Review network segmentation
-
-Current bridges are not VLAN-aware.
-
-Planned work:
-
-- review VLAN design
-- separate management, services, and lab workloads where possible
-- avoid overcomplicating the setup before basic backups and SSH hardening are done
-
-## Public documentation rules
-
-Before publishing anything:
-
-- [ ] Remove real public IP addresses
-- [ ] Remove private IP addresses
-- [ ] Remove Cloudflare tunnel tokens
-- [ ] Remove WireGuard keys
-- [ ] Remove VPS IP if not intentionally public
-- [ ] Remove raw firewall exports
-- [ ] Rename sensitive VM names
-- [ ] Crop or blur screenshots
-- [ ] Avoid publishing security-sensitive lab details
+[Lab overview](../README.md)

@@ -1,79 +1,37 @@
-# Homelab Security Lab
+# Proxmox security homelab
 
-![Status](https://img.shields.io/badge/status-active-blue)
-![Lab](https://img.shields.io/badge/lab-Proxmox-orange)
-![Focus](https://img.shields.io/badge/focus-cybersecurity-green)
+I run my home firewall, application servers and test environments on a Lenovo ThinkCentre M720q. The most useful lessons have come from keeping the network running while I change the lab.
 
-Small x86-based cybersecurity homelab running on a Lenovo ThinkCentre M720Q with Proxmox VE.
+**17 December 2026** · 8 virtual machines · 4 LXC containers · 24 GB RAM · NVMe and SATA storage
 
-The goal of this lab is to learn practical networking, virtualization, firewalling, tunneling, service isolation, and basic infrastructure security using real systems.
+[Network diagram](docs/network-topology.md) · [Inventory](docs/inventory.md) · [Security roadmap](docs/security-roadmap.md) · [Recovery plan](docs/backup-plan.md)
 
-## Documentation
+## When three VMs stopped writing
 
-- [Inventory](docs/inventory.md)
-- [Network topology](docs/network-topology.md)
-- [Security roadmap](docs/security-roadmap.md)
-- [Isolated Hermes and local inference](docs/local-ai.md)
+Three guests paused with I/O errors even though their filesystems still showed free space. The NVMe thin pool had reached **100% allocation**. I added 14 GiB from the volume group reserve, resumed all three VMs without a reboot and moved two active system disks to SATA.
 
-## Local AI project
+The connection supervising the copies dropped. I checked QEMU's block jobs and found that both mirrors were already synchronized. I finished the existing jobs and verified writes inside the guests.
 
-I ran Hermes in an isolated Proxmox VM and connected it to a Windows inference workstation through a loopback-only model gateway over SSH. The [companion RTX 3080 project](https://github.com/extasyys/strata-rtx3080) documents the Strata source patch, profiling, and benchmarks. The released patch reached **221.18 tokens/s during decode on a completed response** and improved decode throughput **10.3%** in the matched benchmark. The RTX 3080 has since been sold, so the benchmark describes the previous deployment.
+**[Read the incident report and verification steps →](docs/storage-recovery.md)**
 
+## How the lab fits together
 
-## Current setup
-
-| Area | Technology |
-|---|---|
-| Hypervisor | Proxmox VE 9.1.1 |
-| CPU | Intel Core i5-8400T, 6C/6T, 1.70–3.30 GHz, 35 W TDP |
-| Host | Lenovo ThinkCentre M720Q |
-| RAM | 16 GB |
-| Storage | 240 GB SSD |
-| Network | 1x onboard NIC + 1x USB-C to RJ45 adapter |
-| Firewall / routing | OPNsense VM |
-| Containers | LXC |
-| Virtual machines | QEMU/KVM |
-| Tunnel access | Cloudflare Tunnel |
-| Game server relay | WireGuard VPN to external Lithuanian VPS |
-
-## Current services
-
-| Public name | Type | Purpose |
+| Area | Design | What I checked |
 |---|---|---|
-| `ct-cloudflared` | LXC | Cloudflare Tunnel connector for selected public web services |
-| `ct-discordbot` | LXC | Lightweight Discord bot workload |
-| `vm-ubuntu-server` | VM | Minecraft server with WireGuard VPS relay |
-| `vm-opnsense-firewall` | VM | Main home firewall/router |
-| `vm-security-lab` | VM | Security lab VM, sanitized public name |
+| Routing | [OPNsense](docs/opnsense-notes.md) runs in a VM with two network interfaces. | Each interface connects to a different physical uplink through a Linux bridge. |
+| Access | Cloudflare Tunnel publishes selected web services. | The connector was active in an unprivileged container. |
+| Monitoring | A dedicated LXC runs Docker with Uptime Kuma, Beszel and a dashboard. | All three containers were running. Uptime Kuma reported healthy. |
+| Isolation | Selected guests have individual Proxmox firewall policies. | The lab VM's policy restricts both inbound and outbound traffic. |
+| Capacity | Workloads share two LVM thin pools. | Five VMs and three containers were running. Their configured memory totaled 20.5 GiB. |
 
-## Network summary
+## Local AI across two machines
 
-The Proxmox host sits behind the main ASUS router and runs OPNsense as the real home firewall/router.
+I connected Hermes in a Proxmox VM to a Windows inference workstation over a reverse SSH tunnel. The model endpoint stayed on loopback. On the workstation I profiled storage stalls and patched Strata's C++ reader. Qwen4 35B decode throughput rose **10.3%** in matched tests on a 10 GB RTX 3080. Total request time stayed about the same.
 
-External exposure is handled without router port forwarding:
+[Gateway design and checks](docs/local-ai.md) · [Strata source and benchmarks](https://github.com/extasyys/strata-rtx3080)
 
-- Cloudflare Tunnel for selected websites
-- WireGuard tunnel to a Lithuanian VPS for Minecraft server traffic
+## What I’m working on next
 
-## What this repo documents
+My next recovery test is to restore a guest onto an isolated network and verify its data before connecting it to any services. The [backup plan](docs/backup-plan.md) separates existing archives from tested recovery.
 
-- Proxmox host inventory
-- VM and container layout
-- Network topology
-- External access design
-- Current hardening status
-- Security improvement roadmap
-
-## Security note
-
-This repository does not include:
-
-- real public IP addresses
-- private IP addresses
-- VPN credentials
-- Cloudflare tokens
-- exported firewall configs
-- raw Proxmox screenshots
-- SSH keys
-- passwords
-- sensitive service names
+This is a dated, sanitized record. I group private workloads by role and omit addresses, access details, raw configurations and logs.

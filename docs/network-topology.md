@@ -1,60 +1,31 @@
-# Network Topology
+# Network topology
 
-Sanitized logical topology of the current homelab.
-
-Real IP addresses, domains, tunnel IDs, and credentials are intentionally removed.
+**17 December 2026** · Logical view of the host and guest network connections
 
 ```mermaid
-flowchart TD
-    Internet[Internet]
-    ASUS[ASUS Router]
-    PVE[Lenovo M720Q<br/>Proxmox VE 9.1.1]
-
-    OPNsense[vm-opnsense-firewall<br/>Main Firewall / Router]
-    Cloudflared[ct-cloudflared<br/>Cloudflare Tunnel]
-    DiscordBot[ct-discordbot<br/>Discord Bot]
-    Ubuntu[vm-ubuntu-server<br/>Minecraft + WireGuard]
-    SecLab[vm-security-lab<br/>Security Lab VM]
-
-    Cloudflare[Cloudflare]
-    VPS[Lithuanian VPS<br/>WireGuard Relay]
-    Players[Minecraft Players]
-
-    Internet --> ASUS
-    ASUS --> PVE
-
-    PVE --> OPNsense
-    PVE --> Cloudflared
-    PVE --> DiscordBot
-    PVE --> Ubuntu
-    PVE --> SecLab
-
-    Cloudflared --> Cloudflare
-    Players --> VPS
-    VPS --> Ubuntu
+flowchart TB
+    A["Onboard Ethernet"] --- S["Shared Linux bridge"]
+    B["USB Ethernet"] --- R["Second Linux bridge"]
+    S --- F["OPNsense VM"]
+    R --- F
+    S --- H["Proxmox management"]
+    S --- M["Monitoring LXC"]
+    S --- C["Tunnel LXC"]
+    S --- G["Application and lab guests"]
+    C -->|"Outbound tunnel"| E["Cloudflare"]
 ```
 
-## External access
+The lines show interface attachments. Only the tunnel arrow indicates a connection direction. I checked the bridge ports, the running guest interfaces and the saved guest configurations. The diagram leaves out internal firewall bridges and groups several workloads together.
 
-| Method | Purpose |
-|---|---|
-| Cloudflare Tunnel | Exposes selected public web services without router port forwarding |
-| WireGuard to VPS | Relays Minecraft traffic through an external VPS to avoid exposing the residential IP |
+## Where the boundaries are
 
-## Current public services
+- **Routing.** [OPNsense](opnsense-notes.md) is the only VM attached to both physical network paths. Traffic between guests on the shared bridge can stay on that bridge, so the router alone cannot enforce every guest boundary.
+- **Guest isolation.** Selected guests use Proxmox firewall rules on their virtual interfaces. The restricted AI lab has default-deny policies for both directions and specific exceptions. It was stopped during the inventory, so the review covered its saved configuration.
+- **Service access.** An unprivileged LXC runs the Cloudflare Tunnel connector. I checked the service state without publishing endpoints or testing every public route.
+- **Monitoring.** A separate unprivileged LXC hosts Uptime Kuma, Beszel and a dashboard in Docker. A local monitor can lose visibility when the host itself goes down. An independent check would cover that failure mode.
 
-| Service type | Exposure method |
-|---|---|
-| Websites | Cloudflare Tunnel |
-| Minecraft server | Lithuanian VPS + WireGuard tunnel |
+## Earlier deployments
 
-## Current network notes
+I previously relayed game traffic through a VPS over WireGuard. The [Hermes inference experiment](local-ai.md) used a separate SSH reverse forward between loopback listeners. Both designs have their own scope. The current bridge review did not test either historical path.
 
-For the previous cross-machine inference setup, see [isolated Hermes and local inference](local-ai.md).
-
-- Proxmox is installed bare metal.
-- OPNsense runs as a VM and handles real home firewall/router duties.
-- The host has one onboard NIC and one USB-C to RJ45 adapter.
-- Router port forwarding is currently not used.
-- VLAN-aware bridge mode is not enabled yet.
-- Network segmentation is planned for future improvement.
+[Inventory](inventory.md) · [Security roadmap](security-roadmap.md) · [Lab overview](../README.md)

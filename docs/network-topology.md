@@ -50,6 +50,8 @@ flowchart TD
 
 ## Current network notes
 
+For the previous cross-machine inference setup, see [isolated Hermes and local inference](local-ai.md).
+
 - Proxmox is installed bare metal.
 - OPNsense runs as a VM and handles real home firewall/router duties.
 - The host has one onboard NIC and one USB-C to RJ45 adapter.

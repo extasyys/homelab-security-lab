@@ -13,6 +13,11 @@ The goal of this lab is to learn practical networking, virtualization, firewalli
 - [Inventory](docs/inventory.md)
 - [Network topology](docs/network-topology.md)
 - [Security roadmap](docs/security-roadmap.md)
+- [Isolated Hermes and local inference](docs/local-ai.md)
+
+## Local AI project
+
+I ran Hermes in an isolated Proxmox VM and connected it to a Windows inference workstation through a loopback-only model gateway over SSH. The [companion RTX 3080 project](https://github.com/extasyys/strata-rtx3080) documents the Strata source patch, profiling, and benchmarks. The released patch reached **221.18 tokens/s during decode on a completed response** and improved decode throughput **10.3%** in the matched benchmark. The RTX 3080 has since been sold, so the benchmark describes the previous deployment.
 
 
 ## Current setup
